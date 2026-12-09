@@ -14,6 +14,7 @@ jobs:
         with:
           host: ${{ secrets.HOST }}
           username: root
+          key: ${{ secrets.SSH_KEY }}
           password: ${{ secrets.ROOT_PASSWORD }}
           port: 22
           script: |
@@ -44,6 +45,7 @@ jobs:
         with:
           host: ${{ secrets.HOST }}
           username: ${{ secrets.USER_NAME }}
+          key: ${{ secrets.SSH_KEY }}
           password: ${{ secrets.USER_PASSWORD }}
           port: 22
           script: |
@@ -83,6 +85,7 @@ jobs:
         with:
           host: ${{ secrets.HOST }}
           username: root
+          key: ${{ secrets.SSH_KEY }}
           password: ${{ secrets.ROOT_PASSWORD }}
           port: 22
           script: |
