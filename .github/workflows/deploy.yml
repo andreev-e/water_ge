@@ -70,8 +70,6 @@ jobs:
             $PHP artisan config:cache
             $PHP artisan view:cache
             $PHP artisan event:cache
-            $PHP artisan telegram:delete-webhook
-            $PHP artisan telegram:set-webhook
 
             # keep logs on failure, they are what explains it
             truncate -s 0 storage/logs/laravel.log || true
