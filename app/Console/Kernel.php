@@ -3,6 +3,7 @@
 namespace App\Console;
 
 use App\Console\Commands\CheckFailedJobs;
+use App\Console\Commands\CheckSources;
 use App\Console\Commands\CountStats;
 use App\Console\Commands\GeneratePublication;
 use App\Console\Commands\LoadEnergy;
@@ -27,6 +28,7 @@ class Kernel extends ConsoleKernel
         $schedule->command(LoadGwp::class)->everyFiveMinutes()->withoutOverlapping(10)->runInBackground();
         $schedule->command(LoadEnergy::class)->everyFiveMinutes();
         $schedule->command(LoadGas::class)->everyFiveMinutes();
+        $schedule->command(CheckSources::class)->everyFiveMinutes();
         $schedule->command(PublishPendingToFacebook::class)->everyMinute()->withoutOverlapping(10);
 //        $schedule->command(Translate::class)->everyMinute();
         // Без наложения: счётчики считаются группировкой за секунды, но если база
