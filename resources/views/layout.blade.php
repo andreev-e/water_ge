@@ -17,6 +17,8 @@
         gtag('config', 'G-8K5R09WJ5C');
     </script>
     <meta charset="utf-8">
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6122306535281458"
+            crossorigin="anonymous"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0">
     <title>@yield('title')</title>
     <link rel="icon" type="image/svg+xml" href="/logo.svg">
