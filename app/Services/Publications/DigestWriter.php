@@ -15,6 +15,7 @@ class DigestWriter
 {
     /**
      * @param  array<string, mixed>  $statistics
+     *
      * @return array<string, array{title: string, excerpt: string, body: string}>
      */
     public function write(array $statistics): array
@@ -76,7 +77,8 @@ class DigestWriter
      * Абзацы текста: общая картина, виды, география, длительность, аудитория.
      *
      * @param  array<string, mixed>  $statistics
-     * @return string[]
+     *
+     * @return array<string>
      */
     private function paragraphs(array $statistics, string $locale): array
     {
@@ -103,11 +105,11 @@ class DigestWriter
             'emergency' => StatsFormat::number($outages['emergency'], $locale),
         ], $locale);
 
-        if (!empty($outages['top_centers'])) {
+        if (! empty($outages['top_centers'])) {
             $paragraphs[] = __('web.digest.geography', ['centers' => $this->centersLine($outages['top_centers'], $locale)], $locale);
         }
 
-        if (!empty($outages['busiest_day'])) {
+        if (! empty($outages['busiest_day'])) {
             $paragraphs[] = __('web.digest.busiest', [
                 'date' => CarbonImmutable::parse($outages['busiest_day']['date'])->locale($locale)->translatedFormat('j F'),
                 'count' => StatsFormat::number($outages['busiest_day']['events'], $locale),
@@ -119,7 +121,7 @@ class DigestWriter
             'customers' => StatsFormat::number($outages['customers'], $locale),
         ], $locale);
 
-        if ($outages['median_duration_hours'] !== null && !empty($outages['longest'])) {
+        if ($outages['median_duration_hours'] !== null && ! empty($outages['longest'])) {
             $paragraphs[] = __('web.digest.duration', [
                 'median' => StatsFormat::hours($outages['median_duration_hours'], $locale),
                 'center' => $this->centerName($outages['longest']['center'], $locale),
@@ -137,7 +139,7 @@ class DigestWriter
             ], $locale);
         }
 
-        if (!$statistics['reliable']) {
+        if (! $statistics['reliable']) {
             $paragraphs[] = __('web.digest.preliminary', [], $locale);
         }
 
@@ -171,4 +173,3 @@ class DigestWriter
         return (string) ($names[$locale] ?? $names[Locale::WEB_DEFAULT] ?? '');
     }
 }
-

@@ -39,7 +39,7 @@ class StatsFormat
 
         $rounded = round($percent, 1);
         // Округление −0,04 даёт −0.0, а number_format напечатал бы «-0%».
-        $rounded = $rounded == 0.0 ? 0.0 : $rounded;
+        $rounded = $rounded === 0.0 ? 0.0 : $rounded;
         $sign = $rounded > 0 ? '+' : '';
 
         return $sign . self::number($rounded, $locale, self::decimals($rounded)) . '%';

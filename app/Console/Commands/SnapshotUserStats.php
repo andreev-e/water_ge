@@ -17,9 +17,9 @@ class SnapshotUserStats extends Command
 
     public function handle(): void
     {
-        $days = (int)$this->option('backfill');
+        $days = (int) $this->option('backfill');
         for ($day = now()->subDays($days)->startOfDay(); $day->lt(today()); $day->addDay()) {
-            if (!UserStat::query()->whereKey($day->toDateString())->exists()) {
+            if (! UserStat::query()->whereKey($day->toDateString())->exists()) {
                 $this->store($day, $day->copy()->addDay());
             }
         }
@@ -34,7 +34,7 @@ class SnapshotUserStats extends Command
      */
     private function store(Carbon $day, ?Carbon $until): void
     {
-        $before = fn($query, string $column) => $query->when($until, fn($query) => $query->where($column, '<', $until));
+        $before = fn ($query, string $column) => $query->when($until, fn ($query) => $query->where($column, '<', $until));
 
         UserStat::query()->updateOrCreate(['date' => $day->toDateString()], [
             'users' => $before(BotUser::query()->whereNot('is_bot'), 'created_at')->count(),

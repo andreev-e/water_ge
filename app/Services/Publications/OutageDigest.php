@@ -275,4 +275,3 @@ class OutageDigest
         return $before === null || $after === null ? null : $after - $before;
     }
 }
-

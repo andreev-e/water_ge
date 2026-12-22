@@ -3,17 +3,14 @@
 namespace App\Console\Commands;
 
 use App\Enums\EventTypes;
-use App\Models\BotUser;
 use App\Models\Event;
 use App\Models\ServiceCenter;
-use App\Notifications\EventNotification;
 use App\Support\SourceStatus;
 use Carbon\Carbon;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Notification;
 
 class LoadEnergy extends Command
 {
@@ -48,12 +45,11 @@ class LoadEnergy extends Command
 
         if ($data->status === 200) {
             foreach ($data->data as $rawEvent) {
-
                 $serviceCenter = ServiceCenter::query()
                     ->where('name', 'ILIKE', '%' . mb_substr($rawEvent->scName, 0, -1) . '%')
                     ->first();
 
-                if (!$serviceCenter) {
+                if (! $serviceCenter) {
                     $serviceCenter = ServiceCenter::query()->create(['name' => $rawEvent->scName]);
                 }
 
@@ -68,8 +64,8 @@ class LoadEnergy extends Command
                     ->where('type', EventTypes::energy)
                     ->first();
 
-                if (!$event) {
-                    /* @var $event Event */
+                if (! $event) {
+                    /** @var Event $event */
                     $event = Event::query()->create([
                         'service_center_id' => $serviceCenter->id,
                         'start' => $this->parseDate($rawEvent->disconnectionDate),
@@ -81,7 +77,7 @@ class LoadEnergy extends Command
                     ]);
 
                     foreach ($addresses as $address) {
-                        /* @var $addressObject \App\Models\Address */
+                        /** @var \App\Models\Address $addressObject */
                         $addressObject = $serviceCenter->addresses()->firstOrCreate([
                             'name' => $address,
                         ]);

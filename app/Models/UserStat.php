@@ -6,11 +6,11 @@ use Illuminate\Database\Eloquent\Model;
 
 class UserStat extends Model
 {
+    public $incrementing = false;
+
     protected $primaryKey = 'date';
 
     protected $keyType = 'string';
-
-    public $incrementing = false;
 
     protected $fillable = [
         'date',

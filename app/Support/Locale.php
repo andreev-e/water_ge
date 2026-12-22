@@ -46,7 +46,7 @@ class Locale
      */
     public static function web(?string $languageCode): string
     {
-        $language = strtolower(strtok((string)$languageCode, '-_'));
+        $language = strtolower(strtok((string) $languageCode, '-_'));
 
         return in_array($language, self::WEB, true) ? $language : self::WEB_DEFAULT;
     }
@@ -80,9 +80,9 @@ class Locale
     public static function switchUrl(string $locale): string
     {
         $route = request()->route();
-        $name = preg_replace('/^(' . implode('|', self::WEB) . ')\./', '', (string)$route?->getName());
+        $name = preg_replace('/^(' . implode('|', self::WEB) . ')\./', '', (string) $route?->getName());
 
-        if (!$name) {
+        if (! $name) {
             return url(self::webPrefix($locale) ?: '/');
         }
 

@@ -20,7 +20,7 @@ class EventFinishedNotification extends Notification implements ShouldQueue
     use Queueable;
     use RetriesTelegramDelivery;
 
-    const SHOW_IN_MESSAGE = 15;
+    public const SHOW_IN_MESSAGE = 15;
 
     public function __construct(
         public Event $event,
@@ -58,7 +58,7 @@ class EventFinishedNotification extends Notification implements ShouldQueue
         $terms = Subscriptions::parseStreetFilter($this->streetFilter);
         if ($terms) {
             $addresses = $this->event->addresses
-                ->filter(fn(Address $address) => Subscriptions::containsAny($address->name . ' ' . $address->translit, $terms));
+                ->filter(fn (Address $address) => Subscriptions::containsAny($address->name . ' ' . $address->translit, $terms));
             foreach ($addresses->slice(0, self::SHOW_IN_MESSAGE) as $address) {
                 $message->line($address->localizedName($locale));
             }

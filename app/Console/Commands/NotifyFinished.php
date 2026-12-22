@@ -11,7 +11,7 @@ class NotifyFinished extends Command
      * An outage loaded long after it ended (archive import, a source that was
      * down) is history, not news.
      */
-    const MAX_DELAY_HOURS = 3;
+    public const MAX_DELAY_HOURS = 3;
 
     protected $signature = 'app:notify-finished';
 

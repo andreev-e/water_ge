@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Telegram\Commands;
 
 use App\Models\ServiceCenter;
@@ -81,7 +80,6 @@ class SubscribeCommand extends UserCommand
         ]);
     }
 
-
     public static function makeKeyboard($command, ?string $languageCode): InlineKeyboard
     {
         $chatId = $command->getMessage()->getChat()->getId();
@@ -91,7 +89,7 @@ class SubscribeCommand extends UserCommand
 
         $buttons = [];
         $serviceCenters = ServiceCenter::query()->get()
-            ->sortBy(fn(ServiceCenter $serviceCenter) => $serviceCenter->localizedName($languageCode));
+            ->sortBy(fn (ServiceCenter $serviceCenter) => $serviceCenter->localizedName($languageCode));
         foreach ($serviceCenters as $serviceCenter) {
             $buttons[] = [
                 [

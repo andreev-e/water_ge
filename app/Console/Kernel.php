@@ -16,7 +16,6 @@ use App\Console\Commands\NotifyUpcoming;
 use App\Console\Commands\PublishPendingToFacebook;
 use App\Console\Commands\SendMail;
 use App\Console\Commands\SnapshotUserStats;
-use App\Console\Commands\Translate;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 

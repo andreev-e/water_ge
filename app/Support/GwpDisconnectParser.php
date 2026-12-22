@@ -33,13 +33,13 @@ class GwpDisconnectParser
         foreach ($matches as $match) {
             $date = self::buildDate((int) $match[1], (int) $match[2], $match[3] ?? '', (int) $match[4], (int) $match[5], $now);
 
-            if (!$date) {
+            if (! $date) {
                 continue;
             }
 
             $suffix = $match[6] ?? '';
 
-            if (str_ends_with($suffix, 'დან') && !$start) {
+            if (str_ends_with($suffix, 'დან') && ! $start) {
                 $start = $date;
             } elseif (str_ends_with($suffix, 'მდე') || $start) {
                 $finish = $date;
@@ -52,7 +52,7 @@ class GwpDisconnectParser
     }
 
     /**
-     * @return string[]
+     * @return array<string>
      */
     public static function parseAddresses(string $text): array
     {
@@ -100,13 +100,13 @@ class GwpDisconnectParser
 
         foreach ($years as $y) {
             foreach ([[$a, $b], [$b, $a]] as [$month, $day]) {
-                if (!checkdate($month, $day, $y) || $hour > 23 || $minute > 59) {
+                if (! checkdate($month, $day, $y) || $hour > 23 || $minute > 59) {
                     continue;
                 }
 
                 $candidate = Carbon::create($y, $month, $day, $hour, $minute, 0, $now->getTimezone());
 
-                if (!$best || abs($candidate->diffInSeconds($now, false)) < abs($best->diffInSeconds($now, false))) {
+                if (! $best || abs($candidate->diffInSeconds($now, false)) < abs($best->diffInSeconds($now, false))) {
                     $best = $candidate;
                 }
             }

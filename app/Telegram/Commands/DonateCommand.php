@@ -15,7 +15,7 @@ use Longman\TelegramBot\Request;
  */
 class DonateCommand extends UserCommand
 {
-    const AMOUNTS = [10, 50, 100, 500];
+    public const AMOUNTS = [10, 50, 100, 500];
 
     protected $name = 'donate';
     protected $description = 'Support the bot with Telegram Stars';
@@ -44,7 +44,7 @@ class DonateCommand extends UserCommand
 
     public static function sendChoice(int $chatId, ?string $languageCode): ServerResponse
     {
-        $buttons = array_map(fn(int $stars) => [
+        $buttons = array_map(fn (int $stars) => [
             'text' => $stars . ' ⭐',
             'callback_data' => http_build_query(['command' => 'donate', 'stars' => $stars]),
         ], self::AMOUNTS);

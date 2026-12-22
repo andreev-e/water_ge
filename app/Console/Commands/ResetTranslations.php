@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Address;
 use App\Models\Dictionary;
 use App\Models\Event;
 use Illuminate\Console\Command;

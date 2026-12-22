@@ -48,7 +48,7 @@ class SourceStatus
 
     public static function isStale(?Carbon $updatedAt): bool
     {
-        return !$updatedAt || $updatedAt->lt(Carbon::now()->subMinutes(self::STALE_AFTER_MINUTES));
+        return ! $updatedAt || $updatedAt->lt(Carbon::now()->subMinutes(self::STALE_AFTER_MINUTES));
     }
 
     private static function key(string $source): string

@@ -2,8 +2,8 @@
 
 namespace App\Providers;
 
-use App\Services\Translation\TranslationInterface;
 use App\Services\Translation\LingvaNexTranslationService;
+use App\Services\Translation\TranslationInterface;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider as ServiceProvider;
 
 class TranslationServiceProvider extends ServiceProvider

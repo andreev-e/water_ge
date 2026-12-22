@@ -3,21 +3,12 @@
 namespace App\Models;
 
 use App\Support\Locale;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 class ServiceCenter extends Model
 {
-
-    protected $fillable = [
-        'name',
-        'name_en',
-        'name_ru',
-        'slug',
-    ];
-
     /**
      * Russian names spelled the way Georgian places are written in Latin:
      * Боржоми → borjomi, Цхалтубо → tskhaltubo.
@@ -30,19 +21,12 @@ class ServiceCenter extends Model
         'ю' => 'yu', 'я' => 'ya', '/' => ' ',
     ];
 
-    /**
-     * New centers come with the Georgian name only; the slug is made once
-     * Translate adds the Russian one, and stays put after that so links don't break.
-     * Until then the page is reachable by id.
-     */
-    protected static function booted(): void
-    {
-        static::saving(function (ServiceCenter $serviceCenter) {
-            if (!$serviceCenter->slug && $serviceCenter->name_ru) {
-                $serviceCenter->slug = self::uniqueSlug($serviceCenter->name_ru);
-            }
-        });
-    }
+    protected $fillable = [
+        'name',
+        'name_en',
+        'name_ru',
+        'slug',
+    ];
 
     public static function uniqueSlug(string $name): string
     {
@@ -57,7 +41,7 @@ class ServiceCenter extends Model
 
     public function getRouteKey(): string
     {
-        return $this->slug ?? (string)$this->id;
+        return $this->slug ?? (string) $this->id;
     }
 
     /**
@@ -68,7 +52,7 @@ class ServiceCenter extends Model
     {
         return static::query()
             ->where('slug', $value)
-            ->when(ctype_digit((string)$value), fn($query) => $query->orWhere('id', $value))
+            ->when(ctype_digit((string) $value), fn ($query) => $query->orWhere('id', $value))
             ->first();
     }
 
@@ -95,5 +79,19 @@ class ServiceCenter extends Model
     public function subscriptions(): HasMany
     {
         return $this->hasMany(Subscriptions::class);
+    }
+
+    /**
+     * New centers come with the Georgian name only; the slug is made once
+     * Translate adds the Russian one, and stays put after that so links don't break.
+     * Until then the page is reachable by id.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (ServiceCenter $serviceCenter) {
+            if (! $serviceCenter->slug && $serviceCenter->name_ru) {
+                $serviceCenter->slug = self::uniqueSlug($serviceCenter->name_ru);
+            }
+        });
     }
 }

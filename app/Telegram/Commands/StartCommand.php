@@ -1,12 +1,8 @@
 <?php
 
-
 namespace App\Telegram\Commands;
 
-
 use Longman\TelegramBot\Commands\UserCommand;
-use Longman\TelegramBot\Entities\Keyboard;
-use Longman\TelegramBot\Entities\KeyboardButton;
 use Longman\TelegramBot\Entities\ServerResponse;
 
 class StartCommand extends UserCommand

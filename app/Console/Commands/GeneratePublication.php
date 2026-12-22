@@ -28,7 +28,7 @@ class GeneratePublication extends Command
     {
         $type = (string) $this->option('type');
 
-        if (!in_array($type, Publication::TYPES, true)) {
+        if (! in_array($type, Publication::TYPES, true)) {
             $this->error('Тип сводки: week или month.');
 
             return self::FAILURE;
@@ -47,7 +47,7 @@ class GeneratePublication extends Command
         $slug = DigestPeriod::slug($type, $start);
         $existing = Publication::query()->where('slug', $slug)->first();
 
-        if ($existing && !$this->option('force')) {
+        if ($existing && ! $this->option('force')) {
             $this->warn("Сводка {$slug} уже есть; перезаписать её можно с --force.");
 
             return self::SUCCESS;

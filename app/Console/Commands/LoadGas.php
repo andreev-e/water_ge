@@ -3,17 +3,14 @@
 namespace App\Console\Commands;
 
 use App\Enums\EventTypes;
-use App\Models\BotUser;
 use App\Models\Event;
 use App\Models\ServiceCenter;
-use App\Notifications\EventNotification;
 use App\Support\SourceStatus;
 use Carbon\Carbon;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Notification;
 
 class LoadGas extends Command
 {
@@ -51,15 +48,15 @@ class LoadGas extends Command
             }
 
             $data = json_decode($response->getBody()->getContents(), false);
-            $created = $this->store($data->items, !$from);
+            $created = $this->store($data->items, ! $from);
 
-            if (!$from) {
+            if (! $from) {
                 SourceStatus::markUpdated(SourceStatus::GAS);
                 return;
             }
 
             $this->line('page ' . $page . ': ' . $created . ' new');
-            $recent = collect($data->items)->contains(fn($item) => Carbon::createFromFormat('Y-m-d\TH:i:sO', $item->end)->gte($from));
+            $recent = collect($data->items)->contains(fn ($item) => Carbon::createFromFormat('Y-m-d\TH:i:sO', $item->end)->gte($from));
             $page++;
             usleep(200_000);
         } while ($recent && $data->hasNext);
@@ -73,20 +70,20 @@ class LoadGas extends Command
         $serviceCenters = ServiceCenter::all();
         $serviceCenterNames = $serviceCenters->mapWithKeys(function (ServiceCenter $serviceCenter) {
             return [$serviceCenter->id => str_replace(
-                array('ს სერვის ცენტრი', 'ს სერვის ცენთრი', 'აბაშა', 'ყვარელი', ' სერვის ცენთრი'),
-                array('', '', 'აბაში', 'ყვარლი', ''),
+                ['ს სერვის ცენტრი', 'ს სერვის ცენთრი', 'აბაშა', 'ყვარელი', ' სერვის ცენთრი'],
+                ['', '', 'აბაში', 'ყვარლი', ''],
                 $serviceCenter->name
             )];
         });
 
         $starts = collect($items)
-            ->map(fn($item) => Carbon::createFromFormat('Y-m-d\TH:i:sO', $item->start));
+            ->map(fn ($item) => Carbon::createFromFormat('Y-m-d\TH:i:sO', $item->start));
 
         $existingEvents = Event::query()
             ->where('type', EventTypes::gas)
             ->whereIn('start', $starts)
             ->get()
-            ->keyBy(fn(Event $event) => $event->service_center_id . '|' . $event->start->toDateTimeString() . '|' . $event->finish->toDateTimeString());
+            ->keyBy(fn (Event $event) => $event->service_center_id . '|' . $event->start->toDateTimeString() . '|' . $event->finish->toDateTimeString());
 
         $created = 0;
         foreach ($items as $item) {
@@ -99,11 +96,11 @@ class LoadGas extends Command
                 }
             }
 
-            if (!$foundedServiceCenter) {
+            if (! $foundedServiceCenter) {
                 $foundedServiceCenter = $this->findCorrupt($item);
             }
 
-            if (!$foundedServiceCenter) {
+            if (! $foundedServiceCenter) {
                 continue;
             }
 
@@ -120,7 +117,7 @@ class LoadGas extends Command
                 continue;
             }
 
-            /* @var $event Event */
+            /** @var Event $event */
             $event = Event::query()->create([
                 'service_center_id' => $foundedServiceCenter,
                 'start' => $start,

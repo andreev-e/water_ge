@@ -2,8 +2,6 @@
 
 namespace App\Notifications;
 
-use App\Enums\EventTypes;
-use App\Models\Event;
 use App\Models\Mail;
 use App\Notifications\Concerns\RetriesTelegramDelivery;
 use App\Support\TelegramFailure;

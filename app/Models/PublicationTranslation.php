@@ -22,7 +22,7 @@ class PublicationTranslation extends Model
     /**
      * Абзацы тела для страницы: текст или список.
      *
-     * @return array<int, array{list: bool, text: string, lines: string[]}>
+     * @return array<int, array{list: bool, text: string, lines: array<string>}>
      */
     public function blocks(): array
     {

@@ -19,7 +19,7 @@ class PublishToFacebook extends Command
             ? Event::query()->find($this->argument('event'))
             : Event::query()->current()->whereNull('facebook_post_id')->first();
 
-        if (!$event) {
+        if (! $event) {
             $this->error('Event not found');
             return self::FAILURE;
         }
@@ -37,7 +37,7 @@ class PublishToFacebook extends Command
             return self::SUCCESS;
         }
 
-        if (!config('services.facebook.page_id') || !config('services.facebook.page_token')) {
+        if (! config('services.facebook.page_id') || ! config('services.facebook.page_token')) {
             $this->error('FACEBOOK_PAGE_ID and FACEBOOK_PAGE_TOKEN must be set');
             return self::FAILURE;
         }

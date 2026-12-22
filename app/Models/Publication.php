@@ -75,7 +75,7 @@ class Publication extends Model
     /** Период словами: «26.10–01.11.2026» для недели, «Октябрь 2026» для месяца. */
     public function periodLabel(string $locale): string
     {
-        if (!$this->period_start || !$this->period_end) {
+        if (! $this->period_start || ! $this->period_end) {
             return '';
         }
 

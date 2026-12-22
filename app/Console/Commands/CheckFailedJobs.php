@@ -22,7 +22,7 @@ class CheckFailedJobs extends Command
     public function handle(): void
     {
         foreach (FailedJob::query()->lazyById(100) as $failedJob) {
-            if (!TelegramFailure::isKnown($failedJob->exception)) {
+            if (! TelegramFailure::isKnown($failedJob->exception)) {
                 continue;
             }
 

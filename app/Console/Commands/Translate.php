@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Address;
 use App\Models\Dictionary;
 use App\Models\Event;
 use App\Models\ServiceCenter;
@@ -54,7 +53,7 @@ class Translate extends Command
 
     private function translatePhrase(string $phrase, string $toLang): ?string
     {
-        return implode(' ', array_map(function($word) use ($toLang) {
+        return implode(' ', array_map(function ($word) use ($toLang) {
             return $this->translateWord($word, $toLang);
         }, explode(' ', $phrase)));
     }

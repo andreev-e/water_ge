@@ -14,12 +14,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Throwable;
 
 class Event extends Model
 {
+    /**
+     * Planned outages are announced to street-filtered subscribers shortly
+     * before they start, not when the source publishes them: such subscribers
+     * get the reminder from NotifyUpcoming instead.
+     */
+    public const UPCOMING_MINUTES = 10;
+
     protected $fillable = [
         'service_center_id',
         'start',
@@ -64,7 +70,7 @@ class Event extends Model
             ->orderBy('start');
     }
 
-    public static function getCurrent(EventTypes $type = null)
+    public static function getCurrent(?EventTypes $type = null)
     {
         return self::query()
             ->current()
@@ -75,20 +81,13 @@ class Event extends Model
     }
 
     /**
-     * Planned outages are announced to street-filtered subscribers shortly
-     * before they start, not when the source publishes them: such subscribers
-     * get the reminder from NotifyUpcoming instead.
-     */
-    public const UPCOMING_MINUTES = 10;
-
-    /**
      * @param  bool  $deferPlanned  Whether street-filtered subscribers wait for
      *                              the reminder instead of getting the outage right away.
      */
     public function notifySubscribed(?int $botUserId = null, bool $deferPlanned = true): int
     {
         $subscriptions = $this->subscriptionsToNotify($botUserId);
-        $streetFiltered = fn(Subscriptions $subscription) => $subscription->hasStreetFilter();
+        $streetFiltered = fn (Subscriptions $subscription) => $subscription->hasStreetFilter();
 
         if ($deferPlanned && $this->defersStreetFiltered()) {
             $subscriptions = $subscriptions->reject($streetFiltered);
@@ -109,40 +108,9 @@ class Event extends Model
     {
         return $this->send(
             $this->subscriptionsToNotify()
-                ->filter(fn(Subscriptions $subscription) => $subscription->hasStreetFilter()),
+                ->filter(fn (Subscriptions $subscription) => $subscription->hasStreetFilter()),
             true,
         );
-    }
-
-    /**
-     * Only street-filtered subscribers are promised a last-minute reminder, so
-     * only a planned outage that starts later than that window is deferred.
-     */
-    private function defersStreetFiltered(): bool
-    {
-        return $this->planned === true
-            && $this->start
-            && $this->start->gt(now()->addMinutes(self::UPCOMING_MINUTES));
-    }
-
-    private function send(Collection $subscriptions, bool $upcoming = false): int
-    {
-        $notifiedToday = Cache::get('notified_today', 0);
-        foreach ($subscriptions as $subscription) {
-            Notification::route('telegram', $subscription->bot_user_id)
-                ->notify(new EventNotification(
-                    $this,
-                    $subscription->botUser->language_code,
-                    $subscription->bot_user_id,
-                    $subscription->street_filter,
-                    $upcoming,
-                ));
-            $notifiedToday++;
-        }
-
-        Cache::put('notified_today', $notifiedToday, now()->setTimezone('Asia/Tbilisi')->endOfDay());
-
-        return $subscriptions->count();
     }
 
     /**
@@ -154,8 +122,8 @@ class Event extends Model
         $continuations = $this->continuations();
 
         $subscriptions = $this->subscriptionsToNotify()
-            ->reject(fn(Subscriptions $subscription) => $continuations->contains(
-                fn(Event $continuation) => $subscription->matches($continuation)
+            ->reject(fn (Subscriptions $subscription) => $continuations->contains(
+                fn (Event $continuation) => $subscription->matches($continuation)
             ));
 
         foreach ($subscriptions as $subscription) {
@@ -169,48 +137,6 @@ class Event extends Model
         }
 
         return count($subscriptions);
-    }
-
-    private function subscriptionsToNotify(int $botUserId = null): Collection
-    {
-        $subscriptions = Subscriptions::query()
-            ->with('botUser')
-            ->when($botUserId, function ($query) use ($botUserId) {
-                $query->where('bot_user_id', $botUserId);
-            })
-            ->where('service_center_id', $this->service_center_id)
-            ->get();
-
-        if ($subscriptions->contains(fn(Subscriptions $subscription) => $subscription->street_filter)) {
-            $this->load('addresses');
-            $subscriptions = $subscriptions->filter(fn(Subscriptions $subscription) => $subscription->matches($this));
-        }
-
-        return $subscriptions;
-    }
-
-    /**
-     * Outages still on at the same addresses (or, for gas, under the same
-     * title, as gas events come without addresses).
-     */
-    private function continuations(): Collection
-    {
-        $this->loadMissing('addresses');
-        $addressIds = $this->addresses->modelKeys();
-
-        return self::query()
-            ->with('addresses')
-            ->where('id', '!=', $this->id)
-            ->where('service_center_id', $this->service_center_id)
-            ->where('type', $this->type->value)
-            ->where('start', '<=', now())
-            ->where('finish', '>', now())
-            ->when(
-                $addressIds,
-                fn(Builder $query) => $query->whereHas('addresses', fn(Builder $query) => $query->whereKey($addressIds)),
-                fn(Builder $query) => $query->whereRaw('LOWER(name) = LOWER(?)', [$this->name]),
-            )
-            ->get();
     }
 
     /**
@@ -227,7 +153,7 @@ class Event extends Model
 
         [$text, $from] = $this->name_en ? [$this->name_en, 'en_GB'] : [$this->name, 'ka_GE'];
 
-        if (!$text) {
+        if (! $text) {
             return;
         }
 
@@ -241,7 +167,7 @@ class Event extends Model
 
     public function publishToFacebook(): void
     {
-        if (!config('services.facebook.page_id') || !config('services.facebook.page_token')) {
+        if (! config('services.facebook.page_id') || ! config('services.facebook.page_token')) {
             return;
         }
 
@@ -316,5 +242,78 @@ class Event extends Model
         }
 
         return $this->start->format('d.m.Y H:i') . ' - ' . $this->finish->format('d.m.Y H:i');
+    }
+
+    /**
+     * Only street-filtered subscribers are promised a last-minute reminder, so
+     * only a planned outage that starts later than that window is deferred.
+     */
+    private function defersStreetFiltered(): bool
+    {
+        return $this->planned === true
+            && $this->start
+            && $this->start->gt(now()->addMinutes(self::UPCOMING_MINUTES));
+    }
+
+    private function send(Collection $subscriptions, bool $upcoming = false): int
+    {
+        $notifiedToday = Cache::get('notified_today', 0);
+        foreach ($subscriptions as $subscription) {
+            Notification::route('telegram', $subscription->bot_user_id)
+                ->notify(new EventNotification(
+                    $this,
+                    $subscription->botUser->language_code,
+                    $subscription->bot_user_id,
+                    $subscription->street_filter,
+                    $upcoming,
+                ));
+            $notifiedToday++;
+        }
+
+        Cache::put('notified_today', $notifiedToday, now()->setTimezone('Asia/Tbilisi')->endOfDay());
+
+        return $subscriptions->count();
+    }
+
+    private function subscriptionsToNotify(?int $botUserId = null): Collection
+    {
+        $subscriptions = Subscriptions::query()
+            ->with('botUser')
+            ->when($botUserId, function ($query) use ($botUserId) {
+                $query->where('bot_user_id', $botUserId);
+            })
+            ->where('service_center_id', $this->service_center_id)
+            ->get();
+
+        if ($subscriptions->contains(fn (Subscriptions $subscription) => $subscription->street_filter)) {
+            $this->load('addresses');
+            $subscriptions = $subscriptions->filter(fn (Subscriptions $subscription) => $subscription->matches($this));
+        }
+
+        return $subscriptions;
+    }
+
+    /**
+     * Outages still on at the same addresses (or, for gas, under the same
+     * title, as gas events come without addresses).
+     */
+    private function continuations(): Collection
+    {
+        $this->loadMissing('addresses');
+        $addressIds = $this->addresses->modelKeys();
+
+        return self::query()
+            ->with('addresses')
+            ->where('id', '!=', $this->id)
+            ->where('service_center_id', $this->service_center_id)
+            ->where('type', $this->type->value)
+            ->where('start', '<=', now())
+            ->where('finish', '>', now())
+            ->when(
+                $addressIds,
+                fn (Builder $query) => $query->whereHas('addresses', fn (Builder $query) => $query->whereKey($addressIds)),
+                fn (Builder $query) => $query->whereRaw('LOWER(name) = LOWER(?)', [$this->name]),
+            )
+            ->get();
     }
 }

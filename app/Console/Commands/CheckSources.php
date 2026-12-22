@@ -24,12 +24,12 @@ class CheckSources extends Command
             $alertKey = 'source_alert_sent:' . $source;
             // A source that has never loaded is counted from the first check that saw it.
             $since = $updatedAt ?? Carbon::createFromTimestamp(
-                Cache::rememberForever('source_watched_since:' . $source, fn() => Carbon::now()->timestamp),
+                Cache::rememberForever('source_watched_since:' . $source, fn () => Carbon::now()->timestamp),
                 config('app.timezone'),
             );
 
             if ($since->lt(Carbon::now()->subMinutes(self::ALERT_AFTER_MINUTES))) {
-                if (!Cache::has($alertKey)) {
+                if (! Cache::has($alertKey)) {
                     $this->alertAdmin($label . ': нет данных больше часа, с ' . $since->format('d.m H:i') . ' (Тбилиси)');
                     // Set after sending, so a failed message is retried on the next run.
                     Cache::forever($alertKey, true);

@@ -8,7 +8,6 @@ use App\Models\Mail;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
-use PHPUnit\Event\Runtime\PHP;
 
 class MakeMailNotSubscribed extends Command
 {

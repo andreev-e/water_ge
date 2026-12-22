@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Telegram\Commands;
 
 use App\Models\Address;
@@ -18,13 +17,13 @@ use Longman\TelegramBot\Request;
  */
 class FilterCommand extends UserCommand
 {
+    public const CLEAR = '-';
+    public const SHOW_MATCHES = 20;
+
     protected $name = 'filter';
     protected $description = '';
     protected $usage = '/filter';
     protected $version = '1.0.0';
-
-    const CLEAR = '-';
-    const SHOW_MATCHES = 20;
 
     public function execute(): ServerResponse
     {
@@ -35,7 +34,7 @@ class FilterCommand extends UserCommand
             ->with('serviceCenter')
             ->where('bot_user_id', $chatId)
             ->get()
-            ->sortBy(fn(Subscriptions $subscription) => $subscription->serviceCenter->localizedName($languageCode));
+            ->sortBy(fn (Subscriptions $subscription) => $subscription->serviceCenter->localizedName($languageCode));
 
         if ($subscriptions->isEmpty()) {
             return $this->replyToChat(__('telegram.filter_no_subscriptions', locale: $languageCode));
@@ -71,7 +70,7 @@ class FilterCommand extends UserCommand
             ->where('service_center_id', $callback_data['serviceCenter'] ?? null)
             ->first();
 
-        if (!$subscription) {
+        if (! $subscription) {
             return $callback_query->answer([
                 'text' => __('telegram.subscribe_fail', locale: $languageCode),
             ]);
@@ -102,7 +101,7 @@ class FilterCommand extends UserCommand
         }
 
         $subscriptionId = Cache::pull(self::pendingKey($chatId));
-        if (!$subscriptionId) {
+        if (! $subscriptionId) {
             return null;
         }
 
@@ -111,14 +110,14 @@ class FilterCommand extends UserCommand
             ->where('bot_user_id', $chatId)
             ->find($subscriptionId);
 
-        if (!$subscription) {
+        if (! $subscription) {
             return __('telegram.subscribe_fail', locale: $languageCode);
         }
 
         $terms = trim($text) === self::CLEAR ? [] : Subscriptions::parseStreetFilter($text);
         $subscription->update(['street_filter' => $terms ? mb_substr(implode(', ', $terms), 0, 255) : null]);
 
-        if (!$terms) {
+        if (! $terms) {
             return __('telegram.filter_cleared', ['city' => $subscription->serviceCenter->localizedName($languageCode)], $languageCode);
         }
 
@@ -134,8 +133,8 @@ class FilterCommand extends UserCommand
     {
         $matches = $subscription->serviceCenter->addresses()
             ->get(['id', 'name'])
-            ->filter(fn(Address $address) => Subscriptions::containsAny($address->name . ' ' . $address->translit, $terms))
-            ->map(fn(Address $address) => $address->localizedName($languageCode))
+            ->filter(fn (Address $address) => Subscriptions::containsAny($address->name . ' ' . $address->translit, $terms))
+            ->map(fn (Address $address) => $address->localizedName($languageCode))
             ->unique()
             ->sort()
             ->values();

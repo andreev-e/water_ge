@@ -7,7 +7,6 @@ use Longman\TelegramBot\Entities\ServerResponse;
 
 class CallbackqueryCommand extends SystemCommand
 {
-
     protected $name = 'callbackquery';
 
     protected $description = 'Reply to callback query';

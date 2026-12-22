@@ -20,10 +20,6 @@ use Illuminate\Support\Facades\Log;
  */
 class LoadGwp extends Command
 {
-    protected $signature = 'load-gwp';
-
-    protected $description = 'Load GWP (Tbilisi water) disconnects';
-
     /** Endpoint => whether its outages are planned. */
     private const ENDPOINTS = [
         'https://www.gwp.ge/api/Disconnect' => false,
@@ -31,6 +27,10 @@ class LoadGwp extends Command
     ];
 
     private const DEFAULT_SERVICE_CENTER = 'თბილისი';
+
+    protected $signature = 'load-gwp';
+
+    protected $description = 'Load GWP (Tbilisi water) disconnects';
 
     public function handle(Client $client): void
     {
@@ -53,13 +53,13 @@ class LoadGwp extends Command
 
             $data = json_decode($response->getBody()->getContents(), true);
 
-            if (!is_array($data)) {
+            if (! is_array($data)) {
                 $this->error('Could not decode GWP response from ' . $url);
                 return;
             }
 
             foreach ($data as $item) {
-                if (!empty($item['code'])) {
+                if (! empty($item['code'])) {
                     $items[$item['code']] = $item + ['planned' => $planned];
                 }
             }
@@ -74,13 +74,13 @@ class LoadGwp extends Command
             $text = trim((string) ($item['emailText'] ?? $item['address'] ?? ''));
             [$start, $finish] = GwpDisconnectParser::parsePeriod($text);
 
-            if (!$finish) {
+            if (! $finish) {
                 $this->warn('Could not parse GWP period for ' . $code);
                 Log::warning('Could not parse GWP period for ' . $code, ['text' => $text]);
                 continue;
             }
 
-            /* @var $event Event|null */
+            /** @var Event|null $event */
             $event = $existingEvents->get($code);
 
             if ($event) {
@@ -105,7 +105,7 @@ class LoadGwp extends Command
             $serviceCenter = $this->resolveServiceCenter(trim((string) ($item['district'] ?? '')));
             $addresses = GwpDisconnectParser::parseAddresses($text);
 
-            /* @var $event Event */
+            /** @var Event $event */
             $event = Event::query()->create([
                 'service_center_id' => $serviceCenter->id,
                 'start' => $start,
@@ -118,7 +118,7 @@ class LoadGwp extends Command
             ]);
 
             foreach ($addresses as $address) {
-                /* @var $addressObject \App\Models\Address */
+                /** @var \App\Models\Address $addressObject */
                 $addressObject = $serviceCenter->addresses()->firstOrCreate(['name' => $address]);
                 $addressObject->events()->syncWithoutDetaching($event);
             }

@@ -93,6 +93,7 @@ class BotStorage
     /**
      * @param array<string, mixed> $update
      * @param list<string> $paths
+     *
      * @return array<string, mixed>|null
      */
     private function firstArray(array $update, array $paths): ?array

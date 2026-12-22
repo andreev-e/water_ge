@@ -13,7 +13,6 @@ use App\Support\Locale;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Foundation\Validation\ValidatesRequests;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
@@ -22,6 +21,17 @@ use Illuminate\View\View;
 class Controller extends BaseController
 {
     use AuthorizesRequests, ValidatesRequests;
+
+    private const SERIES_COLORS = [
+        'water' => '#2a78d6',
+        'energy' => '#eb6834',
+        'gas' => '#1baf7a',
+    ];
+
+    private const KINDS = ['all', 'planned', 'emergency'];
+
+    /** Seconds the rendered current events block is reused; the page refreshes it live. */
+    private const CURRENT_EVENTS_TTL = 60;
 
     public function index(EventRequest $request): View|RedirectResponse
     {
@@ -42,51 +52,6 @@ class Controller extends BaseController
         }
 
         return $this->events($request, $serviceCenter);
-    }
-
-    private function events(EventRequest $request, ?ServiceCenter $serviceCenter = null): View
-    {
-        $eventsHtml = $this->currentEventsHtml($serviceCenter, $request->get('type'));
-
-        // Live refresh on the page only needs the current events block.
-        if ($request->boolean('live')) {
-            return view('partial.current_events', compact('eventsHtml'));
-        }
-
-        $title = __('web.title_all');
-
-        if ($serviceCenter) {
-            $title = __('web.title_center', ['center' => $serviceCenter->localizedName(app()->getLocale())]);
-        }
-
-        if ($request->has('type')) {
-            $title = __('web.title_type', ['icon' => EventTypes::tryFrom($request->get('type'))?->getIcon()]);
-        }
-
-
-        if ($serviceCenter) {
-            $graphData = $this->getEventsGraphData($serviceCenter);
-            $addresses = Address::query()
-                ->with('serviceCenter')
-                ->where('service_center_id', $serviceCenter->id)
-                ->orderBy('total_events', 'DESC')
-                ->limit(100)
-                ->get();
-        } else {
-            $addresses = [];
-            $graphData = $this->getSubscribesGraphData();
-            $overview = $this->getOverviewGraphData();
-        }
-
-        $stat = $this->getStatData();
-
-        return view('index', compact([
-            'title',
-            'eventsHtml',
-            'graphData',
-            'stat',
-            'addresses',
-        ]) + ['overview' => $overview ?? null]);
     }
 
     public function serviceCenters(): View
@@ -114,7 +79,6 @@ class Controller extends BaseController
 
         return view('addresses', compact('addresses', 'stat'));
     }
-
 
     public function address(Address $address): View
     {
@@ -169,16 +133,49 @@ class Controller extends BaseController
         return view('publication', compact('publication', 'translation', 'stat'));
     }
 
-    private const SERIES_COLORS = [
-        'water' => '#2a78d6',
-        'energy' => '#eb6834',
-        'gas' => '#1baf7a',
-    ];
+    private function events(EventRequest $request, ?ServiceCenter $serviceCenter = null): View
+    {
+        $eventsHtml = $this->currentEventsHtml($serviceCenter, $request->get('type'));
 
-    private const KINDS = ['all', 'planned', 'emergency'];
+        // Live refresh on the page only needs the current events block.
+        if ($request->boolean('live')) {
+            return view('partial.current_events', compact('eventsHtml'));
+        }
 
-    /** Seconds the rendered current events block is reused; the page refreshes it live. */
-    private const CURRENT_EVENTS_TTL = 60;
+        $title = __('web.title_all');
+
+        if ($serviceCenter) {
+            $title = __('web.title_center', ['center' => $serviceCenter->localizedName(app()->getLocale())]);
+        }
+
+        if ($request->has('type')) {
+            $title = __('web.title_type', ['icon' => EventTypes::tryFrom($request->get('type'))?->getIcon()]);
+        }
+
+        if ($serviceCenter) {
+            $graphData = $this->getEventsGraphData($serviceCenter);
+            $addresses = Address::query()
+                ->with('serviceCenter')
+                ->where('service_center_id', $serviceCenter->id)
+                ->orderBy('total_events', 'DESC')
+                ->limit(100)
+                ->get();
+        } else {
+            $addresses = [];
+            $graphData = $this->getSubscribesGraphData();
+            $overview = $this->getOverviewGraphData();
+        }
+
+        $stat = $this->getStatData();
+
+        return view('index', compact([
+            'title',
+            'eventsHtml',
+            'graphData',
+            'stat',
+            'addresses',
+        ]) + ['overview' => $overview ?? null]);
+    }
 
     /**
      * Share of the service center's addresses cut off on each day, split by
@@ -188,10 +185,12 @@ class Controller extends BaseController
      * events of unknown kind (loaded before the sources were told apart) show
      * up only among all of them.
      */
-    private function getEventsGraphData(ServiceCenter $serviceCenter, Address $address = null): array
+    private function getEventsGraphData(ServiceCenter $serviceCenter, ?Address $address = null): array
     {
-        return Cache::remember('eventsGraphKinds_' . $serviceCenter->id . '-' . $address?->id . '_' . app()->getLocale(), 60 * 60,
-            function() use ($serviceCenter, $address) {
+        return Cache::remember(
+            'eventsGraphKinds_' . $serviceCenter->id . '-' . $address?->id . '_' . app()->getLocale(),
+            60 * 60,
+            function () use ($serviceCenter, $address) {
                 $types = [EventTypes::water, EventTypes::energy];
                 $firstDay = now()->subMonths(6)->startOfDay();
                 $lastDay = now()->addDays(5)->startOfDay();
@@ -281,13 +280,14 @@ class Controller extends BaseController
                     'yUnit' => '%',
                     'todayIndex' => count($labels) - 6,
                 ];
-            });
+            }
+        );
     }
 
     /**
-     * @param EventTypes[] $types
+     * @param array<EventTypes> $types
      * @param array<string, array<string, array<int, true>>> $affected type => date => set of address ids
-     * @param array<string, string[]> $addressDays date => types that cut the address off
+     * @param array<string, array<string>> $addressDays date => types that cut the address off
      */
     private function buildOutageDatasets(array $types, array $labels, array $affected, int $total, ?Address $address, array $addressDays): array
     {
@@ -298,7 +298,7 @@ class Controller extends BaseController
                 'type' => 'bar',
                 'label' => __('web.series.' . $type->value),
                 'backgroundColor' => self::SERIES_COLORS[$type->value],
-                'data' => array_map(fn($count) => min(round($count / $total * 100, 1), 100), $counts),
+                'data' => array_map(fn ($count) => min(round($count / $total * 100, 1), 100), $counts),
                 'counts' => $counts,
                 'stack' => 'outages',
                 'order' => 2,
@@ -318,13 +318,13 @@ class Controller extends BaseController
                 'pointHoverRadius' => 9,
                 // Sits on top of that day's bar.
                 'data' => array_map(
-                    fn($i, $date) => isset($addressDays[$date])
-                        ? array_sum(array_map(fn($dataset) => $dataset['data'][$i], $datasets))
+                    fn ($i, $date) => isset($addressDays[$date])
+                        ? array_sum(array_map(fn ($dataset) => $dataset['data'][$i], $datasets))
                         : null,
                     array_keys($labels),
                     $labels,
                 ),
-                'kinds' => array_map(fn($date) => implode(', ', array_unique($addressDays[$date] ?? [])), $labels),
+                'kinds' => array_map(fn ($date) => implode(', ', array_unique($addressDays[$date] ?? [])), $labels),
                 'order' => 1,
             ];
         }
@@ -339,7 +339,7 @@ class Controller extends BaseController
      */
     private function getOverviewGraphData(): array
     {
-        return Cache::remember('overviewGraph_' . app()->getLocale(), 60 * 60, function() {
+        return Cache::remember('overviewGraph_' . app()->getLocale(), 60 * 60, function () {
             $types = [EventTypes::water, EventTypes::energy, EventTypes::gas];
             $firstDay = now()->subDays(90)->startOfDay();
             $lastDay = now()->addDays(5)->startOfDay();
@@ -363,7 +363,7 @@ class Controller extends BaseController
                 }
             }
 
-            $lastMonth = $events->filter(fn(Event $event) => $event->start->between($monthAgo, now()));
+            $lastMonth = $events->filter(fn (Event $event) => $event->start->between($monthAgo, now()));
             foreach ($events as $event) {
                 $date = $event->start->format('d.m.Y');
                 $counts['all'][$event->type->value][$date]++;
@@ -376,7 +376,7 @@ class Controller extends BaseController
             foreach (self::KINDS as $kind) {
                 $variants[$kind] = [
                     'label' => __('web.kinds.' . $kind),
-                    'datasets' => array_map(fn(EventTypes $type) => [
+                    'datasets' => array_map(fn (EventTypes $type) => [
                         'type' => 'bar',
                         'label' => __('web.series.' . $type->value),
                         'backgroundColor' => self::SERIES_COLORS[$type->value],
@@ -386,14 +386,14 @@ class Controller extends BaseController
                 ];
             }
 
-            $previous = $events->filter(fn(Event $event) => $event->start->between($twoMonthsAgo, $monthAgo))->count();
+            $previous = $events->filter(fn (Event $event) => $event->start->between($twoMonthsAgo, $monthAgo))->count();
             $change = $previous ? round(($lastMonth->count() - $previous) / $previous * 100) : null;
 
             $known = $lastMonth->whereNotNull('planned');
             $emergency = $known->where('planned', false)->count();
 
             $hours = $lastMonth
-                ->map(fn(Event $event) => $event->start->diffInMinutes($event->finish) / 60)
+                ->map(fn (Event $event) => $event->start->diffInMinutes($event->finish) / 60)
                 ->sort()
                 ->values();
 
@@ -434,14 +434,16 @@ class Controller extends BaseController
      */
     private function getSubscribesGraphData(): array
     {
-        return Cache::remember('graphData_users_v6_' . app()->getLocale(), 60 * 60,
-            function() {
+        return Cache::remember(
+            'graphData_users_v6_' . app()->getLocale(),
+            60 * 60,
+            function () {
                 $fromDate = now()->subDays(30)->startOfDay();
 
                 $stats = UserStat::query()
                     ->where('date', '>=', $fromDate->toDateString())
                     ->get()
-                    ->keyBy(fn(UserStat $stat) => $stat->date->format('d.m.Y'));
+                    ->keyBy(fn (UserStat $stat) => $stat->date->format('d.m.Y'));
 
                 $labels = [];
                 for ($day = $fromDate->copy(); $day->lte(today()); $day->addDay()) {
@@ -461,7 +463,7 @@ class Controller extends BaseController
                         'backgroundColor' => $color,
                         'borderColor' => $color,
                         'fill' => false,
-                        'data' => array_map(fn($date) => $stats->get($date)?->$column, $labels),
+                        'data' => array_map(fn ($date) => $stats->get($date)?->$column, $labels),
                     ];
                 }
 
@@ -492,7 +494,8 @@ class Controller extends BaseController
                     'yTitle' => __('web.users_y'),
                     'partialIndex' => count($labels) - 1,
                 ];
-            });
+            }
+        );
     }
 
     /**
@@ -503,14 +506,14 @@ class Controller extends BaseController
     {
         $key = 'currentEventsHtml_' . app()->getLocale() . '_' . $serviceCenter?->id . '_' . $type;
 
-        return Cache::remember($key, self::CURRENT_EVENTS_TTL, function() use ($serviceCenter, $type) {
+        return Cache::remember($key, self::CURRENT_EVENTS_TTL, function () use ($serviceCenter, $type) {
             $currentEvents = Event::query()
                 ->current()
                 ->with('serviceCenter.subscriptions')
-                ->when($serviceCenter, function($query) use ($serviceCenter) {
+                ->when($serviceCenter, function ($query) use ($serviceCenter) {
                     $query->where('service_center_id', $serviceCenter->id);
                 })
-                ->when($type, function($query) use ($type) {
+                ->when($type, function ($query) use ($type) {
                     $query->where('type', $type);
                 })
                 // Widest outages first; gas events come without addresses, so customers break ties.
@@ -526,7 +529,7 @@ class Controller extends BaseController
 
     private function getStatData(): array
     {
-        $stat = Cache::remember('statData_' . app()->getLocale(), 60 * 60, function() {
+        $stat = Cache::remember('statData_' . app()->getLocale(), 60 * 60, function () {
             return [
                 __('web.stat_service_centers') => '<a href="' . Locale::route('service-centers') . '" class="text-cyan-700 hover:underline">' . ServiceCenter::query()->count() . '</a>',
                 __('web.stat_addresses') => '<a href="' . Locale::route('addresses') . '" class="text-cyan-700 hover:underline">' . Address::query()->count() . '</a>',

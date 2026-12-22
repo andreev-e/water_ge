@@ -23,7 +23,7 @@ class EventNotification extends Notification implements ShouldQueue
     use Queueable;
     use RetriesTelegramDelivery;
 
-    const SHOW_IN_MESSAGE = 15;
+    public const SHOW_IN_MESSAGE = 15;
 
     public function __construct(
         public Event $event,
@@ -93,6 +93,19 @@ class EventNotification extends Notification implements ShouldQueue
         return $message;
     }
 
+    public function failed(Throwable $exception): void
+    {
+        if ($exception instanceof CouldNotSendNotification && TelegramFailure::isKnown($exception->getMessage())) {
+            Subscriptions::query()
+                ->where('bot_user_id', $this->botUserId ?? null)
+                ->delete();
+
+            return;
+        }
+
+        report($exception);
+    }
+
     /**
      * With a street filter the subscriber's streets go first, otherwise they
      * may be hidden behind the first SHOW_IN_MESSAGE addresses.
@@ -101,12 +114,12 @@ class EventNotification extends Notification implements ShouldQueue
     {
         // ?? keeps notifications queued before streetFilter existed working.
         $terms = Subscriptions::parseStreetFilter($this->streetFilter ?? null);
-        if (!$terms) {
+        if (! $terms) {
             return $this->event->addresses;
         }
 
         return $this->event->addresses
-            ->sortByDesc(fn(Address $address) => Subscriptions::containsAny($address->name . ' ' . $address->translit, $terms))
+            ->sortByDesc(fn (Address $address) => Subscriptions::containsAny($address->name . ' ' . $address->translit, $terms))
             ->values();
     }
 
@@ -129,18 +142,5 @@ class EventNotification extends Notification implements ShouldQueue
 
         $this->event->setRelation('serviceCenter', $relations['serviceCenter']);
         $this->event->setRelation('addresses', $relations['addresses']);
-    }
-
-    public function failed(Throwable $exception): void
-    {
-        if ($exception instanceof CouldNotSendNotification && TelegramFailure::isKnown($exception->getMessage())) {
-            Subscriptions::query()
-                ->where('bot_user_id', $this->botUserId ?? null)
-                ->delete();
-
-            return;
-        }
-
-        report($exception);
     }
 }

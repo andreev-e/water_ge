@@ -3,13 +3,13 @@
 namespace App\Providers;
 
 use App\Support\SourceStatus;
+use App\Telegram\Commands\CallbackqueryCommand;
+use App\Telegram\Commands\GenericmessageCommand;
+use App\Telegram\Commands\MessageCommand;
 use GuzzleHttp\Client;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
-use App\Telegram\Commands\CallbackqueryCommand;
-use App\Telegram\Commands\GenericmessageCommand;
-use App\Telegram\Commands\MessageCommand;
 use Longman\TelegramBot\Commands\Command as BotCommand;
 use Longman\TelegramBot\Request as BotRequest;
 use Longman\TelegramBot\Telegram as BotTelegram;

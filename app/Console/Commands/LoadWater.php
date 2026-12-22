@@ -13,10 +13,6 @@ use Illuminate\Console\Command;
 
 class LoadWater extends Command
 {
-    protected $signature = 'load-schedule {--from= : Import the archive since this date, without notifying anyone}';
-
-    protected $description = 'Load water schedule';
-
     private const BORJOMI = 'ბორჯომის სერვის ცენტრი';
 
     private const BAKURIANI = 'ბაკურიანის სერვის ცენტრი';
@@ -30,6 +26,10 @@ class LoadWater extends Command
         'გარდაბანი' => 'გარდაბნის სერვის ცენტრი',
         'ბორჯომი დ. ბაკურიანი' => self::BORJOMI,
     ];
+
+    protected $signature = 'load-schedule {--from= : Import the archive since this date, without notifying anyone}';
+
+    protected $description = 'Load water schedule';
 
     /**
      * water.gov.ge is now a Nuxt SPA; the old #accordion HTML markup is gone.
@@ -46,14 +46,14 @@ class LoadWater extends Command
 
         $response = $client->get('https://water.gov.ge/planned-works');
 
-        if (!preg_match('/<script[^>]*id="__NUXT_DATA__"[^>]*>(.*?)<\/script>/s', $response->getBody()->getContents(), $matches)) {
+        if (! preg_match('/<script[^>]*id="__NUXT_DATA__"[^>]*>(.*?)<\/script>/s', $response->getBody()->getContents(), $matches)) {
             $this->error('Could not find __NUXT_DATA__ payload');
             return;
         }
 
         $payload = json_decode($matches[1], true);
 
-        if (!is_array($payload)) {
+        if (! is_array($payload)) {
             $this->error('Could not decode __NUXT_DATA__ payload');
             return;
         }
@@ -116,7 +116,7 @@ class LoadWater extends Command
         $start = Carbon::createFromFormat('Y-m-d H:i:s', $item['published_at']);
         $finish = Carbon::createFromFormat('Y-m-d H:i:s', $item['end_date']);
         // Titles end with "გეგმური სამუშაოების გამო" or "არაგეგმური სამუშაოების გამო".
-        $planned = !str_contains((string) ($item['title'] ?? ''), 'არაგეგმ');
+        $planned = ! str_contains((string) ($item['title'] ?? ''), 'არაგეგმ');
 
         $event = Event::query()
             ->where('service_center_id', $serviceCenter->id)
@@ -125,8 +125,8 @@ class LoadWater extends Command
             ->where('type', EventTypes::water)
             ->first();
 
-        if (!$event) {
-            /* @var $event Event */
+        if (! $event) {
+            /** @var Event $event */
             $event = Event::query()->create([
                 'service_center_id' => $serviceCenter->id,
                 'start' => $start,
@@ -161,17 +161,17 @@ class LoadWater extends Command
     {
         $names = array_values(array_unique($addresses));
 
-        if (!$names) {
+        if (! $names) {
             return;
         }
 
-        $ids = fn() => $serviceCenter->addresses()->whereIn('name', $names)->pluck('id', 'name');
+        $ids = fn () => $serviceCenter->addresses()->whereIn('name', $names)->pluck('id', 'name');
         $existing = $ids();
         $missing = array_diff($names, $existing->keys()->all());
 
         if ($missing) {
             $now = now();
-            Address::query()->insert(array_map(fn($name) => [
+            Address::query()->insert(array_map(fn ($name) => [
                 'service_center_id' => $serviceCenter->id,
                 'name' => $name,
                 'created_at' => $now,
@@ -192,13 +192,13 @@ class LoadWater extends Command
     {
         $rootIdx = $this->unwrapRef($data, 0);
 
-        if (!is_int($rootIdx) || !isset($data[$rootIdx]['data'])) {
+        if (! is_int($rootIdx) || ! isset($data[$rootIdx]['data'])) {
             return [];
         }
 
         $dataIdx = $this->unwrapRef($data, $data[$rootIdx]['data']);
 
-        if (!is_int($dataIdx) || !isset($data[$dataIdx]['planned-works-problems'])) {
+        if (! is_int($dataIdx) || ! isset($data[$dataIdx]['planned-works-problems'])) {
             return [];
         }
 
@@ -209,7 +209,7 @@ class LoadWater extends Command
 
     private function unwrapRef(array $data, mixed $idx): mixed
     {
-        if (!is_int($idx) || !array_key_exists($idx, $data)) {
+        if (! is_int($idx) || ! array_key_exists($idx, $data)) {
             return $idx;
         }
 
@@ -225,13 +225,13 @@ class LoadWater extends Command
 
     private function resolve(array $data, mixed $idx): mixed
     {
-        if (!is_int($idx) || !array_key_exists($idx, $data)) {
+        if (! is_int($idx) || ! array_key_exists($idx, $data)) {
             return $idx;
         }
 
         $value = $data[$this->unwrapRef($data, $idx)];
 
-        if (!is_array($value)) {
+        if (! is_array($value)) {
             return $value;
         }
 
@@ -249,7 +249,7 @@ class LoadWater extends Command
         $name = self::CONTRACTOR_CENTERS[$name] ?? $name;
 
         // Bakuriani has its own center inside the Borjomi contractor's area.
-        if ($name === self::BORJOMI && $addresses && !array_filter($addresses, fn($address) => !str_contains($address, 'ბაკურიან'))) {
+        if ($name === self::BORJOMI && $addresses && ! array_filter($addresses, fn ($address) => ! str_contains($address, 'ბაკურიან'))) {
             $name = self::BAKURIANI;
         }
 
@@ -272,7 +272,7 @@ class LoadWater extends Command
 
     private function extractAddresses(string $excerpt): array
     {
-        if (!preg_match('/მისამართები:\s*(.+)$/u', $excerpt, $matches)) {
+        if (! preg_match('/მისამართები:\s*(.+)$/u', $excerpt, $matches)) {
             return [];
         }
 

@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Lang;
  */
 class Broadcast extends Command
 {
-    const ADMIN_ID = 411174495;
+    public const ADMIN_ID = 411174495;
 
     protected $signature = 'app:broadcast
         {message : Key of telegram.php (e.g. news_filter) or plain HTML text}
@@ -51,7 +51,7 @@ class Broadcast extends Command
 
         // Unknown locales fall back to English, as everywhere in the bot.
         $groups = $isKey
-            ? $users->groupBy(fn(BotUser $user) => __($key, locale: $user->language_code))
+            ? $users->groupBy(fn (BotUser $user) => __($key, locale: $user->language_code))
             : collect([$message => $users]);
 
         foreach ($groups as $text => $group) {
@@ -60,7 +60,7 @@ class Broadcast extends Command
             $this->newLine();
         }
 
-        if (!$this->confirm('Send to ' . $users->count() . ' user(s)?')) {
+        if (! $this->confirm('Send to ' . $users->count() . ' user(s)?')) {
             return self::SUCCESS;
         }
 
@@ -89,7 +89,7 @@ class Broadcast extends Command
                 break;
             default:
                 $ids = array_filter(array_map('trim', explode(',', $to)));
-                if (!$ids || array_filter($ids, fn(string $id) => !is_numeric($id))) {
+                if (! $ids || array_filter($ids, fn (string $id) => ! is_numeric($id))) {
                     $this->error('--to must be all, subscribed, not-subscribed or comma-separated chat ids');
 
                     return null;

@@ -7,7 +7,7 @@ use App\Models\Event;
 
 class FacebookPost
 {
-    const SHOW_IN_POST = 15;
+    public const SHOW_IN_POST = 15;
 
     /**
      * Facebook renders posts as plain text, so unlike the Telegram message

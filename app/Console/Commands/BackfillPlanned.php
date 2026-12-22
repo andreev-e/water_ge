@@ -17,11 +17,11 @@ use Illuminate\Console\Command;
  */
 class BackfillPlanned extends Command
 {
+    private const GAS_PAGES_LIMIT = 1000;
+
     protected $signature = 'app:backfill-planned {--days=183 : How far back to look} {--dry-run}';
 
     protected $description = 'Mark old water.gov.ge and gas events as planned or emergency';
-
-    private const GAS_PAGES_LIMIT = 1000;
 
     public function handle(Client $client): void
     {
@@ -32,7 +32,7 @@ class BackfillPlanned extends Command
     }
 
     /**
-     * @return array<string, array{place: ?string, planned: bool}[]> "start|finish" => outages in that period
+     * @return array<string, array<array{place: ?string, planned: bool}>> "start|finish" => outages in that period
      */
     private function loadWater(Client $client, Carbon $since): array
     {
@@ -61,7 +61,7 @@ class BackfillPlanned extends Command
                     // "გორი - წყალმომარაგების შეწყვეტა ..."; LoadWater matches centers by the name minus its last letter.
                     'place' => mb_substr(trim(explode(' - ', $title)[0]), 0, -1) ?: null,
                     // Same rule as LoadWater.
-                    'planned' => !str_contains($title, 'არაგეგმ'),
+                    'planned' => ! str_contains($title, 'არაგეგმ'),
                 ];
             }
 
@@ -76,7 +76,7 @@ class BackfillPlanned extends Command
      * The gas API ignores the page size and has no date filter, so it is read
      * newest first until a whole page starts before $since.
      *
-     * @return array<string, array{place: ?string, planned: bool}[]>
+     * @return array<string, array<array{place: ?string, planned: bool}>>
      */
     private function loadGas(Client $client, Carbon $since): array
     {
@@ -113,7 +113,7 @@ class BackfillPlanned extends Command
     }
 
     /**
-     * @param array<string, array{place: ?string, planned: bool}[]> $periods
+     * @param array<string, array<array{place: ?string, planned: bool}>> $periods
      */
     private function mark(EventTypes $type, array $periods, Carbon $since): void
     {
@@ -134,7 +134,7 @@ class BackfillPlanned extends Command
                 $name = (string) $event->serviceCenter?->name;
                 $outages = array_filter(
                     $periods[$event->start->toDateTimeString() . '|' . $event->finish->toDateTimeString()] ?? [],
-                    fn($outage) => $outage['place'] === null || str_starts_with($name, $outage['place']),
+                    fn ($outage) => $outage['place'] === null || str_starts_with($name, $outage['place']),
                 );
                 $kinds = array_unique(array_column($outages, 'planned'));
 
@@ -146,7 +146,7 @@ class BackfillPlanned extends Command
                 $planned = reset($kinds);
                 $marked[$planned]++;
 
-                if (!$this->option('dry-run')) {
+                if (! $this->option('dry-run')) {
                     $event->update(['planned' => $planned]);
                 }
             });
