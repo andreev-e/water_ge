@@ -20,5 +20,5 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 
 // Webhook бота (Longman без внешней MySQL): путь тот же, что был у php-telegram-bot/laravel.
 Route::post('telegram/webhook/{token}', \App\Http\Controllers\TelegramWebhookController::class)
-    ->middleware(\PhpTelegramBot\Laravel\Http\Middleware\TrustTelegramNetwork::class)
+    ->middleware(\App\Http\Middleware\TrustTelegramNetwork::class)
     ->name('telegram.webhook');
