@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Enums\EventTypes;
 use App\Models\Event;
 use App\Models\Mail;
+use App\Notifications\Concerns\RetriesTelegramDelivery;
 use App\Support\TelegramFailure;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -16,6 +17,7 @@ use Throwable;
 class MailNotification extends Notification implements ShouldQueue
 {
     use Queueable;
+    use RetriesTelegramDelivery;
 
     public function __construct(
         public Mail $mail,

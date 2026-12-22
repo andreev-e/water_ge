@@ -25,4 +25,13 @@ class TelegramFailure
 
         return false;
     }
+
+    /**
+     * Network failures, Telegram server errors and rate limits: worth another try.
+     */
+    public static function isTransient(string $message): bool
+    {
+        return str_contains($message, 'The communication with Telegram failed')
+            || str_contains($message, '`429 - ');
+    }
 }

@@ -7,41 +7,54 @@ use App\Models\FailedJob;
 use App\Support\TelegramFailure;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class CheckFailedJobs extends Command
 {
     protected $signature = 'app:check-failed-jobs';
 
-    protected $description = 'Command description';
+    protected $description = 'Delete bot users whose messages can never be delivered';
+
+    /**
+     * Other failures stay in the table untouched: they were reported when the job
+     * failed, logging them again every hour only buries the new ones.
+     */
+    public function handle(): void
+    {
+        foreach (FailedJob::query()->lazyById(100) as $failedJob) {
+            if (!TelegramFailure::isKnown($failedJob->exception)) {
+                continue;
+            }
+
+            try {
+                $botUserId = $this->botUserId($failedJob);
+            } catch (Throwable $e) {
+                // E.g. the event of the notification is gone: the record can never be read.
+                Log::warning('Dropping unreadable failed job ' . $failedJob->id . ': ' . $e->getMessage());
+                $failedJob->delete();
+                continue;
+            }
+
+            try {
+                if ($botUserId) {
+                    BotUser::deleteForever($botUserId);
+                }
+                $failedJob->delete();
+            } catch (Throwable $e) {
+                // Kept for the next run; one broken user must not stop the others.
+                $this->error($e->getMessage());
+                Log::error($e->getMessage());
+            }
+        }
+    }
 
     /**
      * @throws \JsonException
      */
-    public function handle(): void
+    private function botUserId(FailedJob $failedJob): mixed
     {
-        $failedJobs = FailedJob::query()->limit(100)->get();
+        $payload = json_decode($failedJob->payload, false, 512, JSON_THROW_ON_ERROR);
 
-        foreach ($failedJobs as $failedJob) {
-            if (!TelegramFailure::isKnown($failedJob->exception)) {
-                Log::error($failedJob->exception);
-                continue;
-            }
-
-            $payload = $failedJob->payload;
-            $payload = json_decode($payload, false, 512, JSON_THROW_ON_ERROR);
-            $payload = unserialize($payload->data->command);
-            $botUserId = $payload->notifiables[0]->routes['telegram'];
-
-            if ($botUserId) {
-                try {
-                    BotUser::deleteForever($botUserId);
-                } catch (\Throwable $e) {
-                    echo $e->getMessage() . PHP_EOL;
-                    Log::error($e->getMessage());
-                }
-            }
-
-            $failedJob->delete();
-        }
+        return unserialize($payload->data->command)->notifiables[0]->routes['telegram'] ?? null;
     }
 }

@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Models\Address;
 use App\Models\Event;
 use App\Models\Subscriptions;
+use App\Notifications\Concerns\RetriesTelegramDelivery;
 use App\Support\Locale;
 use App\Support\TelegramFailure;
 use Illuminate\Bus\Queueable;
@@ -17,6 +18,7 @@ use Throwable;
 class EventFinishedNotification extends Notification implements ShouldQueue
 {
     use Queueable;
+    use RetriesTelegramDelivery;
 
     const SHOW_IN_MESSAGE = 15;
 
