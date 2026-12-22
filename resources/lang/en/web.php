@@ -14,10 +14,31 @@ return [
     'bot_hint' => 'Subscribe to any service center (city) or address in the Telegram bot to get outage notifications',
     'language' => 'Language',
 
-    'autostat_title' => 'Buying a car from US auctions?',
-    'autostat_text' => 'Check the VIN history and Copart and IAAI sale prices on autostat.ge',
-    'autostat_button' => 'Open',
-    'ad_label' => 'Advertisement',
+    'autostat' => [
+        'button' => 'Open',
+        'variants' => [
+            'auction' => [
+                'title' => 'Buying a car from US auctions?',
+                'text' => 'Check the VIN history and Copart and IAAI sale prices on autostat.ge',
+            ],
+            'choice' => [
+                'title' => 'We help you choose the right car',
+                'text' => 'Prices, history and mileage in one place: compare your options on autostat.ge before buying',
+            ],
+            'market' => [
+                'title' => 'Buying a car in Georgia?',
+                'text' => 'Compare the price with similar cars on the local market on autostat.ge',
+            ],
+            'price' => [
+                'title' => 'Don\'t overpay for a car',
+                'text' => 'See on autostat.ge what this model is worth for its year and mileage',
+            ],
+            'history' => [
+                'title' => 'Check the car before you buy',
+                'text' => 'VIN history on autostat.ge: past auction sales, damage and mileage',
+            ],
+        ],
+    ],
 
     'stat_service_centers' => 'Service centers',
     'stat_addresses' => 'Addresses in database',
