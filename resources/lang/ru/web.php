@@ -14,6 +14,11 @@ return [
     'bot_hint' => 'В Telegram-боте можно подписаться на любой сервисный центр (город) или адрес и получать уведомления об отключениях',
     'language' => 'Язык',
 
+    'autostat_title' => 'Покупаете машину с аукционов США?',
+    'autostat_text' => 'Проверьте историю по VIN и цены продаж Copart и IAAI на autostat.ge',
+    'autostat_button' => 'Открыть',
+    'ad_label' => 'Реклама',
+
     'stat_service_centers' => 'Сервисных центров',
     'stat_addresses' => 'Адресов в базе',
     'stat_events' => 'Событий всего',

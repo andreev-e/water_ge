@@ -14,6 +14,11 @@ return [
     'bot_hint' => 'Subscribe to any service center (city) or address in the Telegram bot to get outage notifications',
     'language' => 'Language',
 
+    'autostat_title' => 'Buying a car from US auctions?',
+    'autostat_text' => 'Check the VIN history and Copart and IAAI sale prices on autostat.ge',
+    'autostat_button' => 'Open',
+    'ad_label' => 'Advertisement',
+
     'stat_service_centers' => 'Service centers',
     'stat_addresses' => 'Addresses in database',
     'stat_events' => 'Outages total',
