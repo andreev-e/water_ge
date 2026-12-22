@@ -10,7 +10,9 @@ use App\Notifications\EventNotification;
 use App\Support\SourceStatus;
 use Carbon\Carbon;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 
 class LoadEnergy extends Command
@@ -22,15 +24,26 @@ class LoadEnergy extends Command
     public function handle(Client $client)
     {
         $url = 'https://my.energo-pro.ge/owback/searchAlerts';
-        $response = $client->post($url, [
-            'headers' => [
-                'Content-Type' => 'application/json; charset=UTF-8',
-            ],
-            'json' => [
-                'search' => '',
-            ],
-            'compress' => true,
-        ]);
+        try {
+            $response = $client->post($url, array_filter([
+                'headers' => [
+                    'Content-Type' => 'application/json; charset=UTF-8',
+                ],
+                'json' => [
+                    'search' => '',
+                ],
+                'compress' => true,
+                'proxy' => config('services.energy.proxy'),
+                // The scheduler runs this in the foreground: a hanging request holds up the other loaders.
+                'connect_timeout' => 10,
+                'timeout' => 30,
+            ]));
+        } catch (GuzzleException $e) {
+            $this->error('Energo-Pro API request failed: ' . $e->getMessage());
+            Log::error('Energo-Pro API request failed: ' . $e->getMessage());
+            return;
+        }
+
         $data = json_decode($response->getBody()->getContents(), false);
 
         if ($data->status === 200) {

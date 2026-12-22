@@ -51,4 +51,9 @@ return [
         // e.g. http://user:pass@host:port or socks5h://host:port
         'proxy' => env('GWP_PROXY'),
     ],
+
+    'energy' => [
+        // my.energo-pro.ge does not answer the prod server directly
+        'proxy' => env('ENERGY_PROXY'),
+    ],
 ];
