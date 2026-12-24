@@ -44,8 +44,14 @@ class ServiceCenterImage
         $key = self::ALIASES[$slug] ?? preg_replace('/-\d+$/', '', $slug);
         $key = self::ALIASES[$key] ?? $key;
 
+        $credits = $images[$key] ?? [];
+        // Одно фото записано в конфиге без вложенного списка и без имени файла: оно равно ключу.
+        if (isset($credits['author'])) {
+            $credits = [['file' => $key] + $credits];
+        }
+
         $result = [];
-        foreach ($images[$key] ?? [] as $credit) {
+        foreach ($credits as $credit) {
             $file = $credit['file'];
             if (! is_file(public_path("images/service-centers/{$file}.jpg"))) {
                 continue;
