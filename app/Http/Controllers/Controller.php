@@ -10,6 +10,7 @@ use App\Models\Publication;
 use App\Models\ServiceCenter;
 use App\Models\UserStat;
 use App\Support\Locale;
+use App\Support\ServiceCenterImage;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Foundation\Validation\ValidatesRequests;
 use Illuminate\Http\RedirectResponse;
@@ -63,8 +64,9 @@ class Controller extends BaseController
             ->get();
 
         $stat = $this->getStatData();
+        $images = $serviceCenters->mapWithKeys(fn (ServiceCenter $center) => [$center->id => ServiceCenterImage::for($center)]);
 
-        return view('service-centers', compact('serviceCenters', 'stat'));
+        return view('service-centers', compact('serviceCenters', 'stat', 'images'));
     }
 
     public function addresses(): View
@@ -93,8 +95,9 @@ class Controller extends BaseController
     public function event(Event $event): View
     {
         $stat = $this->getStatData();
+        $centerImage = ServiceCenterImage::for($event->serviceCenter);
 
-        return view('event', compact('event', 'stat'));
+        return view('event', compact('event', 'stat', 'centerImage'));
     }
 
     /** Список опубликованных сводок: недельные и месячные. */
@@ -129,8 +132,43 @@ class Controller extends BaseController
         abort_if($translation === null, 404);
 
         $stat = $this->getStatData();
+        $centerImages = $this->topCenterImages($publication);
 
-        return view('publication', compact('publication', 'translation', 'stat'));
+        return view('publication', compact('publication', 'translation', 'stat', 'centerImages'));
+    }
+
+    /**
+     * Фото центров из «чаще всего отключали» — не больше трёх, по порядку списка,
+     * с названием центра на языке страницы. Центр без фото пропускается.
+     *
+     * @return array<int, array{center: array<string, mixed>, name: string, image: array<string, mixed>}>
+     */
+    private function topCenterImages(Publication $publication): array
+    {
+        $top = array_slice($publication->statistics['outages']['top_centers'] ?? [], 0, 6);
+        $centers = ServiceCenter::query()->whereIn('id', array_column($top, 'id'))->get()->keyBy('id');
+        $locale = app()->getLocale();
+        $result = [];
+
+        foreach ($top as $entry) {
+            $center = $centers->get($entry['id']);
+            $image = ServiceCenterImage::for($center);
+            if ($image === null || in_array($image['key'], array_column(array_column($result, 'image'), 'key'), true)) {
+                continue;
+            }
+
+            $result[] = [
+                'center' => $center,
+                'name' => $entry['names'][$locale] ?? $center->localizedName($locale),
+                'image' => $image,
+            ];
+
+            if (count($result) === 3) {
+                break;
+            }
+        }
+
+        return $result;
     }
 
     private function events(EventRequest $request, ?ServiceCenter $serviceCenter = null): View
@@ -168,8 +206,11 @@ class Controller extends BaseController
 
         $stat = $this->getStatData();
 
+        $centerImage = ServiceCenterImage::for($serviceCenter);
+
         return view('index', compact([
             'title',
+            'centerImage',
             'eventsHtml',
             'graphData',
             'stat',

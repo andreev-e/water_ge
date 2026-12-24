@@ -19,6 +19,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0">
     <title>@yield('title')</title>
+    <meta property="og:title" content="@yield('title')">
+    @stack('meta')
     <link rel="icon" type="image/svg+xml" href="/logo.svg">
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">

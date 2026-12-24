@@ -123,6 +123,7 @@ return [
     'filtered' => 'With street filter',
     'unsubscribes' => 'Unsubscribes',
 
+    'photo_credit' => 'Photo: :author, :license',
     'publications' => [
         'title' => 'Outage digests',
         'subtitle' => 'What happened to water, electricity and gas over the week and the month',

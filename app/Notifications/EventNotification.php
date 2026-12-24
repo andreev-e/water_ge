@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\Subscriptions;
 use App\Notifications\Concerns\RetriesTelegramDelivery;
 use App\Support\Locale;
+use App\Support\ServiceCenterImage;
 use App\Support\TelegramFailure;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -50,11 +51,20 @@ class EventNotification extends Notification implements ShouldQueue
         $url = url('https://water.andreev-e.ru' . Locale::webPrefix(Locale::web($this->languageCode)) . '/event/' . $this->event->id);
         $kind = $this->event->kindIn($locale);
 
+        // Фото района показывается превью ссылки над текстом: подпись к фото в Telegram
+        // ограничена 1024 знаками, а список адресов длиннее.
+        $image = ServiceCenterImage::for($this->event->serviceCenter);
+
         $message = TelegramMessage::create()
             ->options([
                 'parse_mode' => 'html',
-                'disable_web_page_preview' => true,
-            ])
+            ] + ($image ? [
+                'link_preview_options' => [
+                    'url' => $image['absolute_url'],
+                    'prefer_large_media' => true,
+                    'show_above_text' => true,
+                ],
+            ] : ['disable_web_page_preview' => true]))
             ->content('🚫<b>' . $this->event->type->getIcon() . $this->event->serviceCenter->localizedName($locale) . '</b>: ')
             ->line('<b>' . $this->event->fromToIn($locale) . '</b>' . ($kind ? ' (' . mb_strtolower($kind) . ')' : ''));
 
@@ -88,6 +98,11 @@ class EventNotification extends Notification implements ShouldQueue
         } else {
             $message->line('');
             $message->line(__('telegram.promo', [], $locale));
+        }
+
+        if ($image) {
+            $message->line('');
+            $message->line(ServiceCenterImage::telegramCredit($image));
         }
 
         return $message;

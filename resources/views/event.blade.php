@@ -5,8 +5,18 @@
 @extends('layout')
 @section('title', __('web.title_event', ['icon' => $event->type->getIcon(), 'center' => $event->serviceCenter->localizedName(app()->getLocale()), 'period' => mb_strtolower($event->fromToIn(app()->getLocale()))]))
 
+@if ($centerImage)
+    @push('meta')
+        <meta property="og:image" content="{{ $centerImage['absolute_url'] }}">
+        <meta name="twitter:card" content="summary_large_image">
+    @endpush
+@endif
+
 @section('content')
     @include('partial.stats', ['stat' => $stat])
+    @if ($centerImage)
+        @include('partial.center_photo', ['image' => $centerImage, 'alt' => $event->serviceCenter->localizedName(app()->getLocale()), 'height' => 'h-40 md:h-56'])
+    @endif
     <div class="bg-white rounded-xl border border-slate-200 overflow-x-auto overflow-y-hidden">
         <table class="w-full text-sm text-left">
             @include('table_head', ['withLink' => false])

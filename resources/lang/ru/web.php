@@ -123,6 +123,7 @@ return [
     'filtered' => 'С фильтром по улицам',
     'unsubscribes' => 'Отписки',
 
+    'photo_credit' => 'Фото: :author, :license',
     'publications' => [
         'title' => 'Сводки отключений',
         'subtitle' => 'Что происходило с водой, электричеством и газом за неделю и за месяц',

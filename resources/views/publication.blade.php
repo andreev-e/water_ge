@@ -17,6 +17,12 @@
 
 @extends('layout')
 @section('title', $translation->title)
+@if ($centerImages)
+    @push('meta')
+        <meta property="og:image" content="{{ $centerImages[0]['image']['absolute_url'] }}">
+        <meta name="twitter:card" content="summary_large_image">
+    @endpush
+@endif
 
 @section('content')
     @include('partial.stats', ['stat' => $stat])
@@ -37,6 +43,17 @@
             <h2 class="mt-2 text-xl font-semibold">{{ $translation->title }}</h2>
             <p class="mt-1 text-sm text-slate-600">{{ $translation->excerpt }}</p>
         </header>
+
+        @if($centerImages)
+            @include('partial.center_photo', ['image' => $centerImages[0]['image'], 'alt' => $centerImages[0]['name'], 'class' => 'mt-4'])
+            @if(count($centerImages) > 1)
+                <div class="grid grid-cols-2 gap-3">
+                    @foreach(array_slice($centerImages, 1) as $item)
+                        @include('partial.center_photo', ['image' => $item['image'], 'alt' => $item['name'], 'class' => 'mb-0', 'height' => 'h-28 md:h-40', 'lazy' => true])
+                    @endforeach
+                </div>
+            @endif
+        @endif
 
         <div class="mt-4 space-y-3 text-sm leading-relaxed">
             @foreach($translation->blocks() as $block)
