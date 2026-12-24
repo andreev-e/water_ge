@@ -45,11 +45,11 @@
         </header>
 
         @if($centerImages)
-            @include('partial.center_photo', ['image' => $centerImages[0]['image'], 'alt' => $centerImages[0]['name'], 'class' => 'mt-4'])
+            @include('partial.center_photo', ['images' => $centerImages[0]['images'], 'alt' => $centerImages[0]['name'], 'class' => 'mt-4'])
             @if(count($centerImages) > 1)
                 <div class="grid grid-cols-2 gap-3">
                     @foreach(array_slice($centerImages, 1) as $item)
-                        @include('partial.center_photo', ['image' => $item['image'], 'alt' => $item['name'], 'class' => 'mb-0', 'height' => 'h-28 md:h-40', 'lazy' => true])
+                        @include('partial.center_photo', ['images' => [$item['image']], 'alt' => $item['name'], 'class' => 'mb-0', 'height' => 'h-28 md:h-40', 'lazy' => true])
                     @endforeach
                 </div>
             @endif

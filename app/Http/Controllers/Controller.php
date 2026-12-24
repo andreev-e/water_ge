@@ -64,7 +64,7 @@ class Controller extends BaseController
             ->get();
 
         $stat = $this->getStatData();
-        $images = $serviceCenters->mapWithKeys(fn (ServiceCenter $center) => [$center->id => ServiceCenterImage::for($center)]);
+        $images = $serviceCenters->mapWithKeys(fn (ServiceCenter $center) => [$center->id => ServiceCenterImage::forSlug($center->slug)]);
 
         return view('service-centers', compact('serviceCenters', 'stat', 'images'));
     }
@@ -95,9 +95,9 @@ class Controller extends BaseController
     public function event(Event $event): View
     {
         $stat = $this->getStatData();
-        $centerImage = ServiceCenterImage::for($event->serviceCenter);
+        $centerImages = ServiceCenterImage::allFor($event->serviceCenter);
 
-        return view('event', compact('event', 'stat', 'centerImage'));
+        return view('event', compact('event', 'stat', 'centerImages'));
     }
 
     /** Список опубликованных сводок: недельные и месячные. */
@@ -152,7 +152,7 @@ class Controller extends BaseController
 
         foreach ($top as $entry) {
             $center = $centers->get($entry['id']);
-            $image = ServiceCenterImage::for($center);
+            $image = ServiceCenterImage::forSlug($center?->slug);
             if ($image === null || in_array($image['key'], array_column(array_column($result, 'image'), 'key'), true)) {
                 continue;
             }
@@ -161,6 +161,7 @@ class Controller extends BaseController
                 'center' => $center,
                 'name' => $entry['names'][$locale] ?? $center->localizedName($locale),
                 'image' => $image,
+                'images' => ServiceCenterImage::allFor($center),
             ];
 
             if (count($result) === 3) {
@@ -206,11 +207,11 @@ class Controller extends BaseController
 
         $stat = $this->getStatData();
 
-        $centerImage = ServiceCenterImage::for($serviceCenter);
+        $centerImages = ServiceCenterImage::allFor($serviceCenter);
 
         return view('index', compact([
             'title',
-            'centerImage',
+            'centerImages',
             'eventsHtml',
             'graphData',
             'stat',
@@ -476,15 +477,21 @@ class Controller extends BaseController
     private function getSubscribesGraphData(): array
     {
         return Cache::remember(
-            'graphData_users_v6_' . app()->getLocale(),
+            'graphData_users_v7_' . app()->getLocale(),
             60 * 60,
             function () {
-                $fromDate = now()->subDays(30)->startOfDay();
+                $fromDate = now()->subYear()->startOfDay();
 
                 $stats = UserStat::query()
                     ->where('date', '>=', $fromDate->toDateString())
                     ->get()
                     ->keyBy(fn (UserStat $stat) => $stat->date->format('d.m.Y'));
+
+                // Снимки начались не год назад: пустой хвост слева график не украшает.
+                $firstStat = $stats->min(fn (UserStat $stat) => $stat->date->timestamp);
+                if ($firstStat !== null && $firstStat > $fromDate->timestamp) {
+                    $fromDate = \Carbon\Carbon::createFromTimestamp($firstStat)->startOfDay();
+                }
 
                 $labels = [];
                 for ($day = $fromDate->copy(); $day->lte(today()); $day->addDay()) {

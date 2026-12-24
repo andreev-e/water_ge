@@ -53,7 +53,7 @@ class EventNotification extends Notification implements ShouldQueue
 
         // Фото района показывается превью ссылки над текстом: подпись к фото в Telegram
         // ограничена 1024 знаками, а список адресов длиннее.
-        $image = ServiceCenterImage::for($this->event->serviceCenter);
+        $image = ServiceCenterImage::for($this->event->serviceCenter, $this->event->id);
 
         $message = TelegramMessage::create()
             ->options([

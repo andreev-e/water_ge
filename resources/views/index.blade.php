@@ -1,17 +1,17 @@
 @extends('layout')
 @section('title', $title)
 
-@if ($centerImage)
+@if ($centerImages)
     @push('meta')
-        <meta property="og:image" content="{{ $centerImage['absolute_url'] }}">
+        <meta property="og:image" content="{{ $centerImages[0]['absolute_url'] }}">
         <meta name="twitter:card" content="summary_large_image">
     @endpush
 @endif
 
 @section('content')
     @include('partial.stats', ['stat' => $stat])
-    @if ($centerImage)
-        @include('partial.center_photo', ['image' => $centerImage, 'alt' => $title])
+    @if ($centerImages)
+        @include('partial.center_photo', ['images' => $centerImages, 'alt' => $title])
     @endif
     @include('partial.current_events', ['eventsHtml' => $eventsHtml])
 

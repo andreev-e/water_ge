@@ -21,6 +21,15 @@
     <title>@yield('title')</title>
     <meta property="og:title" content="@yield('title')">
     @stack('meta')
+    <style>
+        /* Фото центров медленно «едут» по кадру туда-обратно: видно всё изображение, а не только середину. */
+        @keyframes center-pan {
+            from { object-position: 0% 0%; transform: scale(1.12); transform-origin: 0% 0%; }
+            to { object-position: 100% 100%; transform: scale(1.12); transform-origin: 100% 100%; }
+        }
+        .center-pan { animation: center-pan 16s ease-in-out infinite alternate; }
+        @media (prefers-reduced-motion: reduce) { .center-pan { animation: none; } }
+    </style>
     <link rel="icon" type="image/svg+xml" href="/logo.svg">
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">

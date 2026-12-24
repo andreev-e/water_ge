@@ -29,12 +29,14 @@ class ServiceCenterImage
     ];
 
     /**
-     * @return array{key: string, path: string, url: string, thumb_url: string, absolute_url: string, author: string, license: string, license_url: string, source: string}|null
+     * Все фото центра: первое — главное (превью, og:image), остальные для слайдера.
+     *
+     * @return array<int, array{key: string, url: string, thumb_url: string, absolute_url: string, author: string, license: string, license_url: string, source: string}>
      */
-    public static function forSlug(?string $slug): ?array
+    public static function allForSlug(?string $slug): array
     {
         if (! $slug) {
-            return null;
+            return [];
         }
 
         $images = config('service_center_images', []);
@@ -42,18 +44,50 @@ class ServiceCenterImage
         $key = self::ALIASES[$slug] ?? preg_replace('/-\d+$/', '', $slug);
         $key = self::ALIASES[$key] ?? $key;
 
-        if (! isset($images[$key]) || ! is_file(public_path("images/service-centers/{$key}.jpg"))) {
-            return null;
+        $result = [];
+        foreach ($images[$key] ?? [] as $credit) {
+            $file = $credit['file'];
+            if (! is_file(public_path("images/service-centers/{$file}.jpg"))) {
+                continue;
+            }
+
+            $url = "/images/service-centers/{$file}.jpg";
+            $result[] = [
+                'key' => $file,
+                'url' => $url,
+                'thumb_url' => "/images/service-centers/thumb/{$key}.jpg",
+                'absolute_url' => self::BASE_URL . $url,
+                'author' => $credit['author'],
+                'license' => $credit['license'],
+                'license_url' => $credit['license_url'],
+                'source' => $credit['source'],
+            ];
         }
 
-        $url = "/images/service-centers/{$key}.jpg";
-
-        return ['key' => $key, 'path' => public_path($url), 'url' => $url, 'thumb_url' => "/images/service-centers/thumb/{$key}.jpg", 'absolute_url' => self::BASE_URL . $url] + $images[$key];
+        return $result;
     }
 
-    public static function for(?ServiceCenter $serviceCenter): ?array
+    /** @return array<int, array<string, string>> */
+    public static function allFor(?ServiceCenter $serviceCenter): array
     {
-        return self::forSlug($serviceCenter?->slug);
+        return self::allForSlug($serviceCenter?->slug);
+    }
+
+    /** Главное фото центра. */
+    public static function forSlug(?string $slug): ?array
+    {
+        return self::allForSlug($slug)[0] ?? null;
+    }
+
+    /**
+     * Фото для Telegram-уведомления: у разных отключений — разные виды района,
+     * но у одного отключения всегда одно и то же (повтор отправки не меняет фото).
+     */
+    public static function for(?ServiceCenter $serviceCenter, int $seed = 0): ?array
+    {
+        $all = self::allFor($serviceCenter);
+
+        return $all === [] ? null : $all[$seed % count($all)];
     }
 
     /** Подпись «Фото: автор, лицензия» для Telegram (HTML), коротко, со ссылками. */
